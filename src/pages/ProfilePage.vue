@@ -36,7 +36,7 @@
           Balance: ₹ {{ user.balance }}
         </p>
 
-        <div class="mt-3 space-x-3">
+        <div class="mt-3 space-x-3 space-y-3">
           <button @click="openEditModal" class="px-4 py-2 bg-blue-600 text-white rounded-lg">
             Edit Profile
           </button>
@@ -46,11 +46,30 @@
           <button @click="logout" class="px-4 py-2 bg-red-600 text-white rounded-lg">
             Logout
           </button>
+          <button @click="openChartModal" class="group relative px-4 py-2 bg-purple-500 text-white rounded-lg transform transition-transform duration-200 hover:scale-110">
+            Dashboard
+            <i class="fa-solid fa-arrow-right ml-1 transform transition-transform duration-300 group-hover:translate-x-2"></i>
+          </button>
+
         </div>
       </div>
     </div>
 
-<!-- ✅ Camera Modal -->
+     <!-- Chart Modal -->
+<div v-if="showChartModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+  <div class="bg-white p-6 rounded-xl w-[600px] max-w-full">
+    <h3 class="text-xl font-bold mb-4 text-center">Transaction Statistics</h3>
+    
+    <PieChartVue :data="chartData" :options="chartOptions" />
+
+    <div class="flex justify-end mt-4">
+      <button @click="closeChartModal" class="px-4 py-2 border rounded">Close</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Camera Modal -->
 <div v-if="cameraOpen" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
   <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg text-center">
     <video ref="video" autoplay class="w-full rounded-lg bg-black"></video>
@@ -96,109 +115,22 @@
     <!-- Login History -->
     <div class="mt-10">
       <h3 class="text-xl font-bold mb-4">Login History</h3>
-      <input v-model="loginSearch" placeholder="Search..." class="border rounded p-2 mb-3" />
-      <table class="w-full border">
-        <thead>
-          <tr class="bg-gray-100">
-            <th class="p-2 border">Photo</th>
-            <th class="p-2 border">Date</th>
-            <th class="p-2 border">Browser</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(log, i) in paginatedLoginHistory" :key="i">
-            <td class="p-2 border w-52"><img :src="log.profilePic || '/default-avatar.png'" class="w-12 h-12 rounded-full mx-auto" /></td>
-            <td class="p-2 border text-center w-52">{{ log.time }}</td>
-            <td class="p-2 border text-center w-52">{{ log.browser }}</td>
-          </tr>
-          <tr v-if="filteredLoginHistory.length === 0">
-            <td colspan="3" class="text-center py-4 text-gray-500">No login history found.</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <!-- Pagination -->
-      <div v-if="loginTotalPages > 1" class="flex justify-center mt-3 space-x-2">
-        <button
-          @click="loginPage--"
-          :disabled="loginPage === 1"
-          class="px-3 py-1 border rounded disabled:opacity-50"
-        >
-          Prev
-        </button>
-        <button
-          v-for="n in loginTotalPages"
-          :key="n"
-          @click="loginPage = n"
-          :class="['px-3 py-1 border rounded', loginPage === n ? 'bg-green-600 text-white' : '']"
-        >
-          {{ n }}
-        </button>
-        <button
-          @click="loginPage++"
-          :disabled="loginPage === loginTotalPages"
-          class="px-3 py-1 border rounded disabled:opacity-50"
-        >
-          Next
-        </button>
-      </div>
+      <TableComponent
+    :columns="loginColumns"
+    :rows="store.currentUserLoginHistory"
+    :rowsPerPage="3"
+    />
     </div>
 
     <!-- Transaction History -->
     <div class="mt-10">
       <h3 class="text-xl font-bold mb-4">Transaction History</h3>
-      <input v-model="txnSearch" placeholder="Search..." class="border rounded p-2 mb-3" />
-      <table class="w-full border">
-        <thead>
-          <tr class="bg-gray-100">
-            <th class="p-2 border">Card ID</th>
-            <th class="p-2 border">Amount</th>
-            <th class="p-2 border">Date</th>
-            <th class="p-2 border">CVC</th>
-            <th class="p-2 border">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(txn, i) in paginatedTxnHistory" :key="i">
-            <td class="p-2 border">{{ txn.cardNumber }}</td>
-            <td class="p-2 border">{{ txn.amount }}</td>
-            <td class="p-2 border">{{ txn.date }}</td>
-            <td class="p-2 border">{{ txn.cvc }}</td>
-            <td class="p-2 border" :class="txn.status === 'Success' ? 'text-green-600' : 'text-red-600'">
-              {{ txn.status }}
-            </td>
-          </tr>
-          <tr v-if="filteredTxnHistory.length === 0">
-            <td colspan="5" class="text-center py-4 text-gray-500">No transactions found.</td>
-          </tr>
-        </tbody>
-      </table>
+    <TableComponent
+    :columns="txnColumns"
+    :rows="store.currentUserTransactions"
+    :rowsPerPage="3"
+     />
 
-      <!-- Pagination -->
-      <div v-if="txnTotalPages > 1" class="flex justify-center mt-3 space-x-2">
-        <button
-          @click="txnPage--"
-          :disabled="txnPage === 1"
-          class="px-3 py-1 border rounded disabled:opacity-50"
-        >
-          Prev
-        </button>
-        <button
-          v-for="n in txnTotalPages"
-          :key="n"
-          @click="txnPage = n"
-          :class="['px-3 py-1 border rounded', txnPage === n ? 'bg-green-600 text-white' : '']"
-        >
-          {{ n }}
-        </button>
-        <button
-          @click="txnPage++"
-          :disabled="txnPage === txnTotalPages"
-          class="px-3 py-1 border rounded disabled:opacity-50"
-        >
-          Next
-        </button>
-      </div>
     </div>
 
     <!-- Transaction Sidebar -->
@@ -222,7 +154,12 @@
 import { ref, reactive, computed, onMounted } from "vue"
 import { useRouter } from "vue-router"
 import { useUserStore } from "@/stores/userStore"
+import TableComponent from "@/components/TableComponent.vue"
+import { Pie } from "vue-chartjs"
+import { Chart as ChartJS, Title, Tooltip, Legend, ArcElement } from "chart.js"
 
+ChartJS.register(Title, Tooltip, Legend, ArcElement)
+  
 const router = useRouter()
 const store = useUserStore()
 const user = reactive({ ...store.currentUser })
@@ -243,6 +180,50 @@ onMounted(() => {
   }
 })
 
+
+// ✅ Chart component
+  const PieChartVue = Pie
+
+  // ✅ Chart Modal
+const showChartModal = ref(false)
+const openChartModal = () => (showChartModal.value = true)
+const closeChartModal = () => (showChartModal.value = false)
+
+// Transaction history count
+const successCount = computed(() =>
+  store.currentUser?.transactions?.filter(t => t.status === "success").length || 0
+)
+
+const failCount = computed(() =>
+  store.currentUser?.transactions?.filter(t => t.status === "fail").length || 0
+)
+
+// Chart data
+const chartData = computed(() => ({
+  labels: ["Success", "Fail"],
+  datasets: [
+    {
+      backgroundColor: ["#4ade80", "#f87171"], // green + red
+      data: [successCount.value, failCount.value],
+    },
+  ],
+}))
+
+
+const chartOptions = {
+  responsive: true,
+  plugins: {
+    legend: {
+      position: "bottom",
+    },
+    title: {
+      display: true,
+      text: "Success vs Fail Transactions",
+    },
+  },
+}
+
+
 // Upload Profile Image
 const fileInput = ref(null)
 const triggerFileUpload = () => fileInput.value.click()
@@ -258,7 +239,7 @@ const onFileSelected = (e) => {
   }
 }
 
-// ✅ Camera capture inside modal
+//  Camera capture inside modal
 const cameraOpen = ref(false)
 const video = ref(null)
 const canvas = ref(null)
@@ -302,7 +283,7 @@ const savePhoto = () => {
   if (photo.value) {
     store.updateProfilePicOnly(photo.value)
     profileImage.value = photo.value    
-    closeCamera() // ✅ Save ke baad modal close
+    closeCamera() //  Save ke baad modal close
   }
 }
 
@@ -332,43 +313,25 @@ const saveProfile = () => {
   closeEditModal()
 }
 
-// Login History
-const loginSearch = ref("")
-const loginPage = ref(1)
-const rowsPerPage = 3
-// const loginHistory = ref(store.getLoginHistory(user.username))
-const filteredLoginHistory = computed(() =>
-store.currentUserLoginHistory.filter(
-    (log) =>
-      (log.date ? log.date.toLowerCase(): "").includes(loginSearch.value.toLowerCase()) ||
-      (log.browser ? log.browser.toLowerCase(): "").includes(loginSearch.value.toLowerCase())
-  )
-)
-const loginTotalPages = computed(() => Math.ceil(filteredLoginHistory.value.length / rowsPerPage))
-const paginatedLoginHistory = computed(() => {
-    const start = (loginPage.value -1) * rowsPerPage
-    return filteredLoginHistory.value.slice(start, start + rowsPerPage)
-})
-// Transaction History
-const txnSearch = ref("")
-const txnPage = ref(1)
-// const txnHistory = ref(store.getTxnHistory(user.username))
-const filteredTxnHistory = computed(() =>
-  store.currentUserTransactions.filter(
-    (txn) =>
-      (txn.cardNumber ? txn.cardNumber.toString().toLowerCase(): "").includes(txnSearch.value.toLowerCase()) ||
-      (txn.amount ? txn.amount.toString().includes(txnSearch.value) : false) ||
-      (txn.date ? txn.date.toLowerCase().includes(txnSearch.value.toLowerCase()) : false) ||
-      (txn.cvc ? txn.cvc.toLowerCase().includes(txnSearch.value.toLowerCase()) : false) ||
-      (txn.status ? txn.status.toLowerCase(): "").includes(txnSearch.value.toLowerCase())
-  )
-)
+ 
+const loginColumns = [
+  { label: "Photo", field: "profilePic", type: "image" },
+  { label: "Date", field: "time" },
+  { label: "Browser", field: "browser" }
+]
 
-const txnTotalPages = computed(() => Math.ceil(filteredTxnHistory.value.length / rowsPerPage))
-const paginatedTxnHistory = computed(() => {
-  const start = (txnPage.value - 1) * rowsPerPage
-  return filteredTxnHistory.value.slice(start, start + rowsPerPage)
-})
+const txnColumns = [
+  { label: "Card ID", field: "cardNumber" },
+  { label: "Amount", field: "amount" },
+  { label: "Date", field: "date" },
+  { label: "CVC", field: "cvc" },
+  {
+    label: "Status",
+    field: "status",
+    class: (val) =>
+      val === "Success" ? "text-green-600" : "text-red-600"
+  }
+]
 
 
 // Transaction Sidebar

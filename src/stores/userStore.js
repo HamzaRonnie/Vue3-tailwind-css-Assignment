@@ -104,11 +104,12 @@ export const useUserStore = defineStore('user', {
        if (idx !== -1) this.users[idx].profilePic = picDataUrl
 
        // ✅ Sirf Login ke baad wali photo history mein jaye
-       this.loginHistory = this.loginHistory.map(h =>
-         h.email === this.currentUser.email
-           ? { ...h, profilePic: picDataUrl }
-      : h
-       )
+         const latestIndex = this.loginHistory.findIndex(
+    h => h.email === this.currentUser.email
+  )
+  if (latestIndex !== -1) {
+    this.loginHistory[latestIndex].profilePic = picDataUrl
+  }
 
        this.saveToLocalStorage()
            },

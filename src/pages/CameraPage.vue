@@ -76,7 +76,7 @@ function capturePhoto() {
   canvas.value.height = video.value.videoHeight
   ctx.drawImage(video.value, 0, 0, canvas.value.width, canvas.value.height)
 
-  const dataUrl = canvas.value.toDataURL("image/png")
+  const dataUrl = canvas.value.toDataURL("image/jpeg", 0.5)
   photo.value = dataUrl
   captured.value = true
  
